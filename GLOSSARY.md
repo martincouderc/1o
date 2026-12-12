@@ -48,6 +48,14 @@ _Avoid_: Fulfilled, closed
 An order stopped before it was sent.
 _Avoid_: Void, deleted
 
+**Dunder Haul Lines**:
+The fake parcel carrier that carries a packed order.
+_Avoid_: DHL, UPS, FedEx
+
+**Tracking**:
+The Dunder Haul Lines number for a packed order, with the city it is going to and the day it should arrive.
+_Avoid_: Waybill, shipment number
+
 **Reservation**:
 Units promised to a confirmed order that are still in the building. They count against what can be promised next, until the order is sent.
 _Avoid_: Allocation, hold

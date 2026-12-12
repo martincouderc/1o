@@ -1,6 +1,7 @@
 import {
   checkOrderInventory,
   companySummary,
+  createTracking,
   getOrder,
   isOrderStatus,
   listBranches,
@@ -156,7 +157,7 @@ export function registerCompanyTools(server: McpServer) {
     "record_order",
     {
       description:
-        "Record a new order for a client. It has no salesperson yet and does not reserve stock. Pass the client id from list_clients and line items by SKU.",
+        "Record a new order for a client. It has no salesperson yet and does not reserve stock. Saving it wakes the sales agent, including demo orders. Pass the client id from list_clients and line items by SKU.",
       inputSchema: z.object({
         clientId: z.string().describe("Client UUID from list_clients"),
         orderedOn: z.string().optional().describe("Order date as YYYY-MM-DD. Defaults to today."),
@@ -184,7 +185,7 @@ export function registerCompanyTools(server: McpServer) {
     "update_order_status",
     {
       description:
-        "Move an order to its next status, or cancel it before it is sent. Sequence: new, taken, confirmed, pending warehouse, packaging, pending shipment, sent, invoiced, paid. Sales takes, confirms, and hands it to the warehouse; the salesperson who took it must confirm and hand it off, and confirming reserves stock. Warehouse packages, marks it pending shipment, and sends it; sending removes the units from the shelf. Accounting invoices it and marks it paid. Cancel before send is done by the department that currently holds the order.",
+        "Move an order to its next status, or cancel it before it is sent. Sequence: new, taken, confirmed, pending warehouse, packaging, pending shipment, sent, invoiced, paid. Sales takes, confirms, and hands it to the warehouse; the salesperson who took it must confirm and hand it off, and confirming reserves stock. Handing it to the warehouse wakes the warehouse agent. Warehouse packages, marks it pending shipment, and sends it; sending removes the units from the shelf. Accounting invoices it and marks it paid. Cancel before send is done by the department that currently holds the order.",
       inputSchema: z.object({
         orderId: z.string().describe("Order UUID"),
         status: z
@@ -196,6 +197,44 @@ export function registerCompanyTools(server: McpServer) {
     async (input) => {
       try {
         return ok(await updateOrderStatus(input));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "start_packaging",
+    {
+      description:
+        "Say a warehouse employee is starting to package an order. The order must be pending warehouse. Its status becomes packaging, and that employee is recorded as the packer.",
+      inputSchema: z.object({
+        orderId: z.string().describe("Order UUID"),
+        actorEmail: z.string().describe("Email of the warehouse employee starting the packaging"),
+      }),
+    },
+    async ({ orderId, actorEmail }) => {
+      try {
+        return ok(await updateOrderStatus({ orderId, actorEmail, status: "packaging" }));
+      } catch (error) {
+        return fail(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    "create_tracking",
+    {
+      description:
+        "Book a Dunder Haul Lines tracking number for a packed order. Dunder Haul Lines is a fake parcel carrier. The order must be pending shipment, sent, invoiced, or paid. Returns the tracking number, the client's city and state, and an estimated delivery date. Calling it again returns the same number.",
+      inputSchema: z.object({
+        orderId: z.string().describe("Order UUID"),
+        actorEmail: z.string().describe("Email of the warehouse employee booking the tracking"),
+      }),
+    },
+    async ({ orderId, actorEmail }) => {
+      try {
+        return ok(await createTracking({ orderId, actorEmail }));
       } catch (error) {
         return fail(error);
       }

@@ -99,6 +99,16 @@ export function isOrderStatus(value: string): value is OrderStatus {
   return (ORDER_STATUSES as readonly string[]).includes(value);
 }
 
+export type OrderTracking = {
+  carrier: string;
+  trackingNumber: string;
+  service: string;
+  recipient: string;
+  destination: string;
+  estimatedDelivery: string;
+  status: string;
+};
+
 export type Order = {
   id: string;
   client: string;
@@ -106,6 +116,7 @@ export type Order = {
   orderedOn: string;
   status: OrderStatus;
   packagingBy: string | null;
+  tracking: OrderTracking | null;
   totalCents: number;
   items: OrderItem[];
 };
@@ -140,6 +151,11 @@ export type RecordOrderInput = {
 export type UpdateOrderStatusInput = {
   orderId: string;
   status: OrderStatus;
+  actorEmail: string;
+};
+
+export type CreateTrackingInput = {
+  orderId: string;
   actorEmail: string;
 };
 
@@ -302,11 +318,21 @@ export async function listProducts(): Promise<Product[]> {
   }));
 }
 
+type Place = { city: string; state: string };
+
+type ClientPlace = {
+  name: string;
+  branches: Place | Place[] | null;
+};
+
 type OrderRow = {
   id: string;
   ordered_on: string;
   status: Order["status"];
-  clients: { name: string } | { name: string }[] | null;
+  carrier: string | null;
+  tracking_number: string | null;
+  estimated_delivery: string | null;
+  clients: ClientPlace | ClientPlace[] | null;
   seller: { first_name: string; last_name: string } | { first_name: string; last_name: string }[] | null;
   packer: { first_name: string; last_name: string } | { first_name: string; last_name: string }[] | null;
   order_items: {
@@ -315,6 +341,41 @@ type OrderRow = {
     products: { name: string; sku: string; unit: string } | { name: string; sku: string; unit: string }[] | null;
   }[];
 };
+
+const CARRIER = "Dunder Haul Lines";
+const CARRIER_SERVICE = "Ground";
+
+const TRACKABLE_STATUSES: readonly OrderStatus[] = ["pending_shipment", "sent", "invoiced", "paid"];
+
+function parcelStatus(status: OrderStatus) {
+  if (status === "cancelled") return "Cancelled";
+  if (status === "paid") return "Delivered";
+  if (status === "pending_shipment") return "Label created";
+  return "In transit";
+}
+
+function addBusinessDays(from: Date, days: number) {
+  const date = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()));
+  let left = days;
+  while (left > 0) {
+    date.setUTCDate(date.getUTCDate() + 1);
+    const weekday = date.getUTCDay();
+    if (weekday !== 0 && weekday !== 6) left -= 1;
+  }
+  return date.toISOString().slice(0, 10);
+}
+
+function transitBusinessDays(orderId: string) {
+  let sum = 0;
+  for (const char of orderId) sum += char.charCodeAt(0);
+  return 2 + (sum % 3);
+}
+
+async function trackingNumberFor(orderId: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`dunder-haul:${orderId}`));
+  const digits = [...new Uint8Array(digest)].map((byte) => String(byte % 10)).join("").slice(0, 10);
+  return `DM${digits}`;
+}
 
 function mapOrder(row: OrderRow): Order {
   const items = (row.order_items ?? []).map((item) => {
@@ -329,20 +390,34 @@ function mapOrder(row: OrderRow): Order {
     };
   });
 
+  const client = one(row.clients);
+  const place = one(client?.branches);
+
   return {
     id: row.id,
-    client: one(row.clients)?.name ?? "",
+    client: client?.name ?? "",
     soldBy: fullName(one(row.seller)) ?? "",
     orderedOn: row.ordered_on,
     status: row.status,
     packagingBy: fullName(one(row.packer)),
+    tracking: row.tracking_number
+      ? {
+          carrier: row.carrier ?? CARRIER,
+          trackingNumber: row.tracking_number,
+          service: CARRIER_SERVICE,
+          recipient: client?.name ?? "",
+          destination: [place?.city, place?.state].filter(Boolean).join(", "),
+          estimatedDelivery: row.estimated_delivery ?? "",
+          status: parcelStatus(row.status),
+        }
+      : null,
     totalCents: items.reduce((sum, item) => sum + item.lineTotalCents, 0),
     items,
   };
 }
 
 const orderSelect =
-  "id, ordered_on, status, clients!inner(name), seller:employees!sold_by(first_name, last_name), packer:employees!packaging_by(first_name, last_name), order_items(quantity, unit_price_cents, products(name, sku, unit))";
+  "id, ordered_on, status, carrier, tracking_number, estimated_delivery, clients!inner(name, branches!inner(city, state)), seller:employees!sold_by(first_name, last_name), packer:employees!packaging_by(first_name, last_name), order_items(quantity, unit_price_cents, products(name, sku, unit))";
 
 export async function listOrders(filter?: { status?: Order["status"] }): Promise<Order[]> {
   let query = db().from("orders").select(orderSelect).order("ordered_on", { ascending: false });
@@ -710,6 +785,40 @@ export async function updateOrderStatus(input: UpdateOrderStatusInput): Promise<
   const order = await getOrder(orderId);
   if (!order) throw new Error("Order was updated but could not be read back.");
   return order;
+}
+
+export async function createTracking(input: CreateTrackingInput): Promise<Order> {
+  const orderId = input.orderId.trim();
+  if (!orderId) throw new Error("An order id is required.");
+
+  const actor = await staffByEmail(input.actorEmail);
+  requireDepartment(actor, WAREHOUSE, "book tracking");
+
+  const current = await getOrder(orderId);
+  if (!current) throw new Error(`No order with id ${orderId}.`);
+  if (current.tracking) return current;
+  if (current.status === "cancelled") throw new Error("This order was cancelled.");
+  if (!TRACKABLE_STATUSES.includes(current.status)) {
+    throw new Error(`This order is ${stageName(current.status)}. Book tracking once it is pending shipment.`);
+  }
+
+  const update = await db()
+    .from("orders")
+    .update({
+      carrier: CARRIER,
+      tracking_number: await trackingNumberFor(orderId),
+      estimated_delivery: addBusinessDays(new Date(), transitBusinessDays(orderId)),
+    })
+    .eq("id", orderId)
+    .eq("status", current.status)
+    .is("tracking_number", null)
+    .select("id");
+  if (update.error) throw new Error(update.error.message);
+
+  const order = await getOrder(orderId);
+  if (order?.tracking) return order;
+  if (!update.data?.length) throw new Error("This order changed. Read it again and retry.");
+  throw new Error("Tracking was saved but could not be read back.");
 }
 
 export async function companySummary(): Promise<CompanySummary> {
