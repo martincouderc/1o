@@ -176,8 +176,7 @@ export function statusOwnerHint(status: string): string {
   const hints: Record<string, string> = {
     new: "Nobody claimed it. Michael is hovering.",
     taken: "Sales has dibs.",
-    confirmed: "Units reserved. Don’t touch Dwight’s beets.",
-    pending_warehouse: "Waiting on Darryl’s crew.",
+    confirmed: "Units reserved. Darryl’s crew has it.",
     packaging: "Boxes. Tape. Possibly chili.",
     pending_shipment: "Packed. Truck not vibing yet.",
     sent: "Out the door. Pam stamped it.",

@@ -15,7 +15,7 @@ Pick the id that matches this bot.
 
 ## Order statuses
 
-`new` → `taken` → `confirmed` → `pending_warehouse` → `packaging` → `pending_shipment` → `sent` → `invoiced` → `paid`  
+`new` → `taken` → `confirmed` → `packaging` → `pending_shipment` → `sent` → `invoiced` → `paid`  
 (`cancelled` is a side exit)
 
 ## Loop

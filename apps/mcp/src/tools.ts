@@ -185,7 +185,7 @@ export function registerCompanyTools(server: McpServer) {
     "update_order_status",
     {
       description:
-        "Move an order to its next status, or cancel it before it is sent. Sequence: new, taken, confirmed, pending warehouse, packaging, pending shipment, sent, invoiced, paid. Sales takes, confirms, and hands it to the warehouse; the salesperson who took it must confirm and hand it off, and confirming reserves stock. Handing it to the warehouse wakes the warehouse agent. Warehouse packages, marks it pending shipment, and sends it; sending removes the units from the shelf. Accounting invoices it and marks it paid. Cancel before send is done by the department that currently holds the order.",
+        "Move an order to its next status, or cancel it before it is sent. Sequence: new, taken, confirmed, packaging, pending shipment, sent, invoiced, paid. Sales takes and confirms; the salesperson who took it must confirm, and confirming reserves stock and wakes the warehouse agent. Warehouse packages, marks it pending shipment, and sends it; sending removes the units from the shelf. Accounting invoices it and marks it paid. Cancel before send is done by the department that currently holds the order.",
       inputSchema: z.object({
         orderId: z.string().describe("Order UUID"),
         status: z
@@ -207,7 +207,7 @@ export function registerCompanyTools(server: McpServer) {
     "start_packaging",
     {
       description:
-        "Say a warehouse employee is starting to package an order. The order must be pending warehouse. Its status becomes packaging, and that employee is recorded as the packer.",
+        "Say a warehouse employee is starting to package an order. The order must be confirmed. Its status becomes packaging, and that employee is recorded as the packer.",
       inputSchema: z.object({
         orderId: z.string().describe("Order UUID"),
         actorEmail: z.string().describe("Email of the warehouse employee starting the packaging"),

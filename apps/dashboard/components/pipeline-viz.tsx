@@ -57,7 +57,6 @@ function shortLabel(status: string) {
     new: "New",
     taken: "Taken",
     confirmed: "Conf",
-    pending_warehouse: "Whse",
     packaging: "Pack",
     pending_shipment: "Ship",
     sent: "Sent",

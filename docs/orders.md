@@ -2,16 +2,15 @@
 
 An order has one status. It advances one step at a time, from new to paid. Postgres stores it as the `order_status` enum, so a value outside this list cannot be saved.
 
-`record_order` creates it as new: a client and line items, no salesperson, and no stock reserved. Every insert, including `is_demo`, tells the sales agent. Postgres posts `{"orderId":"<uuid>"}` to the `order_created` row in `private.order_agent_webhooks`, with that secret as `Authorization: Bearer`. `update_order_status` moves it. When the status becomes `pending_warehouse`, Postgres posts the same body to the `pending_warehouse` row. That is the only time the warehouse agent is told. Pass the order id, the employee email of the person doing the step, and the next status. `start_packaging` is how a warehouse employee says they are starting: pass the order id and their email, and a pending-warehouse order becomes packaging with that employee as the packer. `list_orders` and `get_order` read it. `check_order_inventory` reports whether the warehouse can cover a set of lines.
+`record_order` creates it as new: a client and line items, no salesperson, and no stock reserved. Every insert, including `is_demo`, tells the sales agent. Postgres posts `{"orderId":"<uuid>"}` to the `order_created` row in `private.order_agent_webhooks`, with that secret as `Authorization: Bearer`. `update_order_status` moves it. When the status becomes `confirmed`, Postgres posts the same body to the `order_confirmed` row. That is the only time the warehouse agent is told. Pass the order id, the employee email of the person doing the step, and the next status. `start_packaging` is how a warehouse employee says they are starting: pass the order id and their email, and a confirmed order becomes packaging with that employee as the packer. `list_orders` and `get_order` read it. `check_order_inventory` reports whether the warehouse can cover a set of lines.
 
-The salesperson who takes the order is its seller. That person is the only one in Sales who can confirm it, hand it to the warehouse, or cancel it.
+The salesperson who takes the order is its seller. That person is the only one in Sales who can confirm it or cancel it.
 
 | Next status | Stored value | Who | Effect |
 | --- | --- | --- | --- |
 | New | `new` | `record_order` | Recorded. The sales agent is told. No salesperson. Stock stays free. |
 | Taken | `taken` | Sales | The salesperson becomes the seller. |
-| Confirmed | `confirmed` | The seller | Stock is checked. The units are reserved. |
-| Pending warehouse | `pending_warehouse` | The seller | Waiting for the warehouse to start. The warehouse agent is told. |
+| Confirmed | `confirmed` | The seller | Stock is checked. The units are reserved. The warehouse agent is told. |
 | Packaging | `packaging` | `start_packaging` | That warehouse employee is packaging the order. |
 | Pending shipment | `pending_shipment` | Warehouse | Packed, waiting to be sent. |
 | Sent | `sent` | Warehouse | The units leave the shelf. The reservation ends. |
@@ -26,7 +25,7 @@ Any warehouse employee can start packaging, mark the order pending shipment, sen
 
 ## Cancellation
 
-Sales can cancel a new order. The seller can cancel it while it is taken or confirmed. Warehouse can cancel it while it is pending warehouse, packaging, or pending shipment. A sent order continues through invoiced to paid.
+Sales can cancel a new order. The seller can cancel it while it is taken or confirmed. Warehouse can cancel it while it is packaging or pending shipment. A sent order continues through invoiced to paid.
 
 ## Stock
 

@@ -3,7 +3,6 @@ export const ORDER_STATUSES = [
   "new",
   "taken",
   "confirmed",
-  "pending_warehouse",
   "packaging",
   "pending_shipment",
   "sent",
@@ -21,7 +20,6 @@ export function statusLabel(status: string) {
     new: "New",
     taken: "Taken",
     confirmed: "Confirmed",
-    pending_warehouse: "Pending warehouse",
     packaging: "Packaging",
     pending_shipment: "Pending shipment",
     sent: "Sent",
@@ -44,9 +42,7 @@ export function whoLabel(input: {
     return input.packerName || "Warehouse";
   }
   if (
-    input.status === "taken" ||
-    input.status === "confirmed" ||
-    input.status === "pending_warehouse"
+    input.status === "taken" || input.status === "confirmed"
   ) {
     return input.sellerName || "Sales";
   }

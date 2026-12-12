@@ -51,10 +51,10 @@ export const ZONE_BLURB: Record<ZoneId, string> = {
   michaels: "World's Best Boss. Oversight, pep talks, and occasional crises.",
   conference: "New orders land here until Sales takes them.",
   annex: "Customer service, QA, HR, and whatever Creed is doing.",
-  sales: "Taken and confirmed orders — sellers own the path.",
+  sales: "Taken orders — sellers own the claim.",
   accounting: "Invoiced and paid. Angela is watching.",
   reception: "Pam knows everything that walks through the door.",
-  warehouse: "Pending warehouse → packaging → shipment → sent.",
+  warehouse: "Confirmed orders through sent.",
 };
 
 /** Where an order sits on the floor by status. */
@@ -63,9 +63,8 @@ export function zoneForStatus(status: string): ZoneId {
     case "new":
       return "conference";
     case "taken":
-    case "confirmed":
       return "sales";
-    case "pending_warehouse":
+    case "confirmed":
     case "packaging":
     case "pending_shipment":
     case "sent":

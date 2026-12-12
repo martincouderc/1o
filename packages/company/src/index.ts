@@ -60,7 +60,6 @@ export const ORDER_STATUSES = [
   "new",
   "taken",
   "confirmed",
-  "pending_warehouse",
   "packaging",
   "pending_shipment",
   "sent",
@@ -75,7 +74,6 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   new: "New",
   taken: "Taken",
   confirmed: "Confirmed",
-  pending_warehouse: "Pending warehouse",
   packaging: "Packaging",
   pending_shipment: "Pending shipment",
   sent: "Sent",
@@ -90,7 +88,6 @@ export function orderStatusLabel(status: OrderStatus) {
 
 const RESERVING_STATUSES: readonly OrderStatus[] = [
   "confirmed",
-  "pending_warehouse",
   "packaging",
   "pending_shipment",
 ];
@@ -524,8 +521,7 @@ type ForwardStep = {
 const NEXT_STATUS: Partial<Record<OrderStatus, ForwardStep>> = {
   new: { to: "taken", department: SALES, assign: "seller" },
   taken: { to: "confirmed", department: SALES, sameSeller: true, reserve: true },
-  confirmed: { to: "pending_warehouse", department: SALES, sameSeller: true },
-  pending_warehouse: { to: "packaging", department: WAREHOUSE, assign: "packer" },
+  confirmed: { to: "packaging", department: WAREHOUSE, assign: "packer" },
   packaging: { to: "pending_shipment", department: WAREHOUSE },
   pending_shipment: { to: "sent", department: WAREHOUSE, ship: true },
   sent: { to: "invoiced", department: ACCOUNTING },
@@ -536,7 +532,6 @@ const CANCEL_DEPARTMENT: Partial<Record<OrderStatus, string>> = {
   new: SALES,
   taken: SALES,
   confirmed: SALES,
-  pending_warehouse: WAREHOUSE,
   packaging: WAREHOUSE,
   pending_shipment: WAREHOUSE,
 };

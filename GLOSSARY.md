@@ -17,12 +17,8 @@ An order a salesperson has claimed and not yet confirmed.
 _Avoid_: Assigned, owned
 
 **Confirmed**:
-An order the salesperson who took it has committed to fill. Its units are reserved.
-_Avoid_: Open, accepted
-
-**Pending warehouse**:
-A confirmed order waiting for the warehouse to start packaging.
-_Avoid_: Pending, queued
+An order the salesperson who took it has committed to fill. Its units are reserved, and the warehouse has been told.
+_Avoid_: Open, accepted, pending warehouse
 
 **Packaging**:
 An order a warehouse employee is packing.

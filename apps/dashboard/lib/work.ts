@@ -59,7 +59,6 @@ export function liveWorkBadges(orders: WorkOrder[]): Map<CastKey, WorkBadge> {
       seller &&
       (order.status === "taken" ||
         order.status === "confirmed" ||
-        order.status === "pending_warehouse" ||
         order.status === "invoiced")
     ) {
       // Don't steal a packer's badge on warehouse stages
@@ -100,7 +99,6 @@ function shortStatus(status: string) {
     new: "New",
     taken: "Taken",
     confirmed: "Confirmed",
-    pending_warehouse: "Warehouse",
     packaging: "Packing",
     pending_shipment: "Ship ready",
     sent: "Sent",
