@@ -6,6 +6,9 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "dev:vinext": "vite dev --port 3001",
     "build:vinext": "vite build",
     "start:vinext": "vite preview",
@@ -13,6 +16,7 @@
   },
   "dependencies": {
     "@1o/company": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0",
     "@vinext/cloudflare": "^1.5.1",
     "next": "^16.0.7",
     "react": "^19.2.1",
@@ -22,6 +26,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.0.3",
+    "@opennextjs/cloudflare": "^1.20.20",
     "@tailwindcss/postcss": "^4.1.17",
     "@types/node": "^22.19.3",
     "@types/react": "^19.2.7",
@@ -31,7 +36,8 @@
     "cf": "^1.1.0",
     "tailwindcss": "^4.1.17",
     "typescript": "^5.9.3",
-    "vite": "8.3.0"
+    "vite": "8.3.0",
+    "wrangler": "^4.173.1"
   },
   "type": "module"
 }

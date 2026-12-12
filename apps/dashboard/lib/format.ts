@@ -1,3 +1,5 @@
+import { statusLabel as labelStatus } from "@/lib/order-status";
+
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -16,4 +18,8 @@ export function formatMoney(cents: number) {
 
 export function formatDate(value: string) {
   return dates.format(new Date(`${value}T00:00:00Z`));
+}
+
+export function statusLabel(status: string) {
+  return labelStatus(status);
 }

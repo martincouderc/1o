@@ -1,82 +1,99 @@
-import { isOrderStatus, listOrders, ORDER_STATUSES, orderStatusLabel } from "@1o/company";
-import { formatDate, formatMoney } from "@/lib/format";
+"use client";
 
-export const dynamic = "force-dynamic";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { formatDate, formatMoney, statusLabel } from "@/lib/format";
+import { ORDER_STATUSES } from "@/lib/order-status";
+import { getSupabaseBrowser } from "@/lib/supabase-browser";
 
-const statuses = ["", ...ORDER_STATUSES] as const;
+type Row = {
+  id: string;
+  status: string;
+  ordered_on: string;
+  is_demo: boolean;
+  clients: { name: string } | { name: string }[] | null;
+  seller: { first_name: string; last_name: string } | { first_name: string; last_name: string }[] | null;
+  order_items: { quantity: number; unit_price_cents: number }[] | null;
+};
 
-export default async function OrdersPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ status?: string }>;
-}) {
-  const params = await searchParams;
-  const status = params.status && isOrderStatus(params.status) ? params.status : undefined;
-  const orders = await listOrders(status ? { status } : undefined);
+function one<T>(value: T | T[] | null | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
+
+export default function OrdersPage() {
+  const [status, setStatus] = useState("");
+  const [orders, setOrders] = useState<Row[]>([]);
+
+  useEffect(() => {
+    async function load() {
+      const db = getSupabaseBrowser();
+      let query = db
+        .from("orders")
+        .select(
+          "id, status, ordered_on, is_demo, clients(name), seller:employees!sold_by(first_name, last_name), order_items(quantity, unit_price_cents)",
+        )
+        .order("ordered_on", { ascending: false });
+      if (status) query = query.eq("status", status);
+      const { data } = await query;
+      setOrders((data ?? []) as Row[]);
+    }
+    void load();
+  }, [status]);
+
+  const filters = useMemo(() => ["", ...ORDER_STATUSES], []);
 
   return (
     <div className="space-y-8">
-      <form className="flex flex-wrap gap-2" action="/orders">
-        {statuses.map((value) => {
-          const active = (status ?? "") === value;
+      <div className="flex flex-wrap gap-2">
+        {filters.map((value) => {
+          const active = status === value;
           return (
             <button
               key={value || "all"}
-              type="submit"
-              name="status"
-              value={value}
+              type="button"
+              onClick={() => setStatus(value)}
               className={
                 active
                   ? "bg-pine px-3 py-1.5 text-sm text-sheet"
                   : "border border-line bg-sheet px-3 py-1.5 text-sm text-ink"
               }
             >
-              {value ? orderStatusLabel(value) : "All"}
+              {value ? statusLabel(value) : "All"}
             </button>
           );
         })}
-      </form>
+      </div>
 
       <div className="space-y-8">
         {orders.length === 0 ? <p className="text-muted">No orders.</p> : null}
-        {orders.map((order) => (
-          <article key={order.id} className="border-t border-line pt-4">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <div>
-                <h2 className="text-xl">{order.client}</h2>
-                <p className="text-sm text-muted">
-                  {[
-                    order.soldBy || "No salesperson",
-                    formatDate(order.orderedOn),
-                    order.status === "packaging" && order.packagingBy ? `${order.packagingBy} is packaging` : "",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
+        {orders.map((order) => {
+          const total = (order.order_items ?? []).reduce(
+            (sum, item) => sum + item.quantity * item.unit_price_cents,
+            0,
+          );
+          const seller = one(order.seller);
+          return (
+            <article key={order.id} className="border-t border-line pt-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-3">
+                <div>
+                  <Link href={`/orders/${order.id}`} className="text-xl hover:text-pine">
+                    {one(order.clients)?.name ?? "Order"}
+                  </Link>
+                  <p className="text-sm text-muted">
+                    {seller ? `${seller.first_name} ${seller.last_name}` : "—"} ·{" "}
+                    {formatDate(order.ordered_on)}
+                    {order.is_demo ? " · Demo" : ""}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-pine">{statusLabel(order.status)}</p>
+                  <p className="num text-lg">{formatMoney(total)}</p>
+                </div>
               </div>
-              <div className="text-right">
-                <p
-                  className={
-                    order.status === "cancelled" ? "text-rust" : order.status === "paid" ? "text-moss" : "text-pine"
-                  }
-                >
-                  {orderStatusLabel(order.status)}
-                </p>
-                <p className="num text-lg">{formatMoney(order.totalCents)}</p>
-              </div>
-            </div>
-            <ul className="mt-3 divide-y divide-line">
-              {order.items.map((item) => (
-                <li key={item.sku} className="flex items-baseline justify-between gap-4 py-2 text-sm">
-                  <span>
-                    <span className="num">{item.quantity}</span> {item.unit} · {item.product}
-                  </span>
-                  <span className="num text-muted">{formatMoney(item.lineTotalCents)}</span>
-                </li>
-              ))}
-            </ul>
-          </article>
-        ))}
+            </article>
+          );
+        })}
       </div>
     </div>
   );
