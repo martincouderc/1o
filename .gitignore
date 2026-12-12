@@ -1,0 +1,7 @@
+.supabase/
+.pnpm-store/
+.env
+.env.local
+node_modules/
+.next/
+dist/

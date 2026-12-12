@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", ui-serif, Georgia, serif;
+  --color-paper: #f4efe4;
+  --color-sheet: #fbf7ef;
+  --color-ink: #1c2430;
+  --color-muted: #5e6872;
+  --color-line: #d5cdbf;
+  --color-pine: #1b4c59;
+  --color-moss: #3e5c45;
+  --color-rust: #8d3b32;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
