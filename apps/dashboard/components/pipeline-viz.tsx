@@ -23,7 +23,7 @@ export function PipelineViz({
           {total} open · {active} stages hot
           <span className="ml-2 inline-flex items-center gap-1 text-marker">
             <span className="live-dot" />
-            1s
+            0.4s
           </span>
         </p>
       </div>

@@ -15,7 +15,7 @@ export function Nav() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-wrap justify-end gap-x-3 gap-y-1 text-xs sm:text-sm">
+    <nav className="inline-flex flex-wrap gap-0.5 rounded-sm border border-line bg-sheet p-0.5 text-xs sm:text-sm">
       {links.map((link) => {
         const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
         return (
@@ -24,8 +24,8 @@ export function Nav() {
             href={link.href}
             className={
               active
-                ? "font-medium text-marker underline decoration-2 underline-offset-4"
-                : "text-muted hover:text-ink"
+                ? "rounded-sm bg-marker px-2.5 py-1 font-medium text-sheet"
+                : "rounded-sm px-2.5 py-1 text-muted hover:text-ink"
             }
           >
             {link.label}

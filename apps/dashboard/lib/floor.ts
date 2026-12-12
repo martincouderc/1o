@@ -30,7 +30,7 @@ export const ZONES: ZoneDef[] = [
 
 /** Home desk for each cast member. */
 export const HOME_ZONE: Record<CastKey, ZoneId> = {
-  michael: "michaels",
+  michael: "conference",
   dwight: "sales",
   jim: "sales",
   stanley: "sales",
@@ -48,23 +48,51 @@ export const HOME_ZONE: Record<CastKey, ZoneId> = {
 };
 
 export const ZONE_BLURB: Record<ZoneId, string> = {
-  michaels: "World's Best Boss. Oversight, pep talks, and occasional crises.",
-  conference: "New orders land here until Sales takes them.",
+  michaels: "World's Best Boss office — Michael takes confirmations in Conference.",
+  conference: "Michael receives confirmed deals here, then they go to warehouse.",
   annex: "Customer service, QA, HR, and whatever Creed is doing.",
-  sales: "Taken orders — sellers own the claim.",
-  accounting: "Invoiced and paid. Angela is watching.",
-  reception: "Pam knows everything that walks through the door.",
-  warehouse: "Confirmed orders through sent.",
+  sales: "Taken orders — sales bots own the path.",
+  accounting: "After warehouse: invoiced and paid.",
+  reception: "New orders hit Pam first.",
+  warehouse: "Packaging → ship ready → sent.",
 };
 
-/** Where an order sits on the floor by status. */
+/** Short room names for move captions. */
+export const ZONE_SHORT: Record<ZoneId, string> = {
+  michaels: "Michael's",
+  conference: "Conference",
+  annex: "Annex",
+  sales: "Sales",
+  accounting: "Accounting",
+  reception: "Reception",
+  warehouse: "Warehouse",
+};
+
+export type OrderFlight = {
+  key: string;
+  orderId: string;
+  no: string;
+  client: string;
+  from: ZoneId;
+  to: ZoneId;
+  fromStatus: string;
+  toStatus: string;
+};
+
+/**
+ * Order path across real rooms:
+ * Reception (new) → Sales (taken) → Conference (confirmed) →
+ * Warehouse (pack…sent) → Accounting (invoiced/paid)
+ */
 export function zoneForStatus(status: string): ZoneId {
   switch (status) {
     case "new":
-      return "conference";
+      return "reception";
     case "taken":
       return "sales";
     case "confirmed":
+      return "conference";
+    case "pending_warehouse":
     case "packaging":
     case "pending_shipment":
     case "sent":
@@ -73,8 +101,16 @@ export function zoneForStatus(status: string): ZoneId {
     case "paid":
       return "accounting";
     default:
-      return "conference";
+      return "reception";
   }
+}
+
+/** Bots always stand at their fixed home desk. */
+export function deskZoneForCast(
+  key: CastKey,
+  _workStatus?: string | null,
+): ZoneId {
+  return HOME_ZONE[key];
 }
 
 export function personForAgentName(name: string): CastMember | null {

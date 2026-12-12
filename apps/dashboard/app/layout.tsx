@@ -37,15 +37,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className="h-full">
       <body className={`${sans.className} ${serif.variable} min-h-full antialiased`}>
-        <div className="mx-auto flex min-h-dvh max-w-[1400px] flex-col px-3 py-3 sm:px-5 sm:py-4">
-          <header className="mb-2 flex shrink-0 items-center justify-between gap-3">
+        <div className="mx-auto flex h-dvh max-w-[1600px] flex-col overflow-hidden px-2 py-2 sm:px-3 sm:py-2.5">
+          <header className="mb-1.5 flex shrink-0 items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <TreeMark />
               <div>
-                <p className={`${serif.className} text-2xl leading-none text-marker sm:text-3xl`}>
+                <p className={`${serif.className} text-xl leading-none text-marker sm:text-2xl`}>
                   Dunder Mifflin
                 </p>
-                <p className="text-[11px] text-muted">Scranton · live order floor</p>
+                <p className="text-[10px] text-muted">Scranton · live order floor</p>
               </div>
             </div>
             <Nav />

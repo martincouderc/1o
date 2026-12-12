@@ -4,10 +4,10 @@ import { useState } from "react";
 import type { CastMember } from "@/lib/cast";
 
 const SIZES = {
-  sm: "h-8 w-8",
-  md: "h-14 w-14",
-  lg: "h-20 w-20",
-  xl: "h-28 w-28 sm:h-32 sm:w-32",
+  sm: "h-7 w-7",
+  md: "h-11 w-11",
+  lg: "h-14 w-14 sm:h-16 sm:w-16",
+  xl: "h-20 w-20 sm:h-24 sm:w-24",
 } as const;
 
 export function Face({
@@ -35,14 +35,14 @@ export function Face({
   }
 
   return (
-    <span className={`inline-flex flex-col items-center gap-1 ${showName ? "" : ""}`}>
+    <span className={`inline-flex flex-col items-center gap-1`}>
       {!broken ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={person.src}
           alt={person.name}
           title={`${person.name} · ${person.title}`}
-          className={`${dim} shrink-0 rounded-full object-cover object-top ring-2 ring-sheet shadow-md ${className}`}
+          className={`${dim} shrink-0 rounded-full object-cover object-[center_18%] shadow-sm ${className}`}
           onError={() => setBroken(true)}
         />
       ) : (

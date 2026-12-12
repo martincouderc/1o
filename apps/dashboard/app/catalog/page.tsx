@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PageShell } from "@/components/page-shell";
 import { formatMoney } from "@/lib/format";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
 
@@ -34,29 +35,33 @@ export default function CatalogPage() {
   }, []);
 
   return (
-    <table className="w-full border-y border-line text-left text-sm">
-      <thead className="text-[11px] tracking-[0.16em] text-muted uppercase">
-        <tr>
-          <th className="py-2 font-medium">Paper</th>
-          <th className="py-2 font-medium">SKU</th>
-          <th className="py-2 font-medium">Unit</th>
-          <th className="py-2 text-right font-medium">Stock</th>
-          <th className="py-2 text-right font-medium">Price</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-line">
-        {products.map((product) => (
-          <tr key={product.id}>
-            <td className="py-3">{product.name}</td>
-            <td className="py-3 text-muted">{product.sku}</td>
-            <td className="py-3">{product.unit}</td>
-            <td className="num py-3 text-right">
-              {one(product.inventory)?.quantity_on_hand ?? "—"}
-            </td>
-            <td className="num py-3 text-right">{formatMoney(product.unit_price_cents)}</td>
+    <PageShell kicker="Warehouse" title="Catalog" count={`${products.length}`}>
+      <table className="board-table">
+        <thead>
+          <tr>
+            <th>Paper</th>
+            <th>SKU</th>
+            <th>Unit</th>
+            <th className="text-right">Stock</th>
+            <th className="text-right">Price</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {products.map((product) => (
+            <tr key={product.id}>
+              <td className="font-medium">{product.name}</td>
+              <td className="text-muted">{product.sku}</td>
+              <td>{product.unit}</td>
+              <td className="num text-right">
+                {one(product.inventory)?.quantity_on_hand ?? "—"}
+              </td>
+              <td className="num text-right font-medium">
+                {formatMoney(product.unit_price_cents)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </PageShell>
   );
 }

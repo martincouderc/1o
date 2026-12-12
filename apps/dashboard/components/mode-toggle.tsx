@@ -20,7 +20,7 @@ export function ModeToggle({
             : "rounded-sm px-3 py-1 text-muted hover:text-ink"
         }
       >
-        Showcase
+        Showcase demo
       </button>
       <button
         type="button"
@@ -31,7 +31,7 @@ export function ModeToggle({
             : "rounded-sm px-3 py-1 text-muted hover:text-ink"
         }
       >
-        Live
+        Live only
       </button>
     </div>
   );

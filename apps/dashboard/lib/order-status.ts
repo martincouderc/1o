@@ -1,4 +1,4 @@
-/** Official Scranton order path — see GLOSSARY.md / docs/orders.md */
+/** Scranton order path (matches live DB enum). */
 export const ORDER_STATUSES = [
   "new",
   "taken",
@@ -30,24 +30,34 @@ export function statusLabel(status: string) {
   return labels[status] ?? status;
 }
 
-/** Who is marked on this stage (glossary + live schema). */
+/**
+ * Who is on this order from real fields only.
+ * Never invent a name — empty fields stay blank ("—").
+ */
 export function whoLabel(input: {
   status: string;
   agentName?: string | null;
   sellerName?: string | null;
   packerName?: string | null;
+  invent?: boolean;
 }) {
-  if (input.agentName) return input.agentName;
-  if (input.status === "packaging" || input.status === "pending_shipment" || input.status === "sent") {
-    return input.packerName || "Warehouse";
-  }
+  const invent = input.invent === true;
+
   if (
-    input.status === "taken" || input.status === "confirmed"
+    input.status === "packaging" ||
+    input.status === "pending_shipment" ||
+    input.status === "sent"
   ) {
-    return input.sellerName || "Sales";
+    return input.packerName || input.agentName || (invent ? "Darryl Philbin" : "—");
+  }
+  if (input.status === "taken" || input.status === "confirmed") {
+    return input.sellerName || input.agentName || (invent ? "Sales" : "—");
+  }
+  if (input.status === "new") {
+    return input.agentName || (invent ? "Pam Beesly" : "—");
   }
   if (input.status === "invoiced" || input.status === "paid") {
-    return input.sellerName || "Accounting";
+    return input.sellerName || input.agentName || (invent ? "Angela Martin" : "—");
   }
-  return "—";
+  return input.agentName || input.sellerName || input.packerName || "—";
 }

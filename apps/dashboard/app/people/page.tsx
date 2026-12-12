@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Face } from "@/components/face";
+import { PageShell } from "@/components/page-shell";
+import { castForPerson } from "@/lib/cast";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
 
 type Person = {
@@ -58,60 +61,62 @@ export default function PeoplePage() {
   }, [people, query, department]);
 
   return (
-    <div className="space-y-6">
-      <form
-        className="flex flex-wrap items-end gap-3"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-[11px] tracking-[0.16em] text-muted uppercase">Search</span>
+    <PageShell
+      kicker="Scranton branch"
+      title="People"
+      count={`${filtered.length}`}
+      actions={
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => e.preventDefault()}>
           <input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Name or title"
-            className="border border-line bg-sheet px-3 py-2 outline-none focus:border-pine"
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search name or title"
+            className="board-input w-44 sm:w-56"
           />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="text-[11px] tracking-[0.16em] text-muted uppercase">Department</span>
           <select
             value={department}
-            onChange={(event) => setDepartment(event.target.value)}
-            className="border border-line bg-sheet px-3 py-2 outline-none focus:border-pine"
+            onChange={(e) => setDepartment(e.target.value)}
+            className="board-input"
           >
-            <option value="">All</option>
+            <option value="">All departments</option>
             {departments.map((item) => (
               <option key={item.id} value={item.name}>
                 {item.name}
               </option>
             ))}
           </select>
-        </label>
-      </form>
-
-      <table className="w-full border-y border-line text-left text-sm">
-        <thead className="text-[11px] tracking-[0.16em] text-muted uppercase">
+        </form>
+      }
+    >
+      <table className="board-table">
+        <thead>
           <tr>
-            <th className="py-2 font-medium">Name</th>
-            <th className="py-2 font-medium">Title</th>
-            <th className="hidden py-2 font-medium sm:table-cell">Department</th>
-            <th className="hidden py-2 font-medium md:table-cell">Reports to</th>
+            <th>Name</th>
+            <th>Title</th>
+            <th className="hidden sm:table-cell">Department</th>
+            <th className="hidden md:table-cell">Reports to</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody>
           {filtered.map((employee) => {
             const manager = one(employee.manager);
+            const face = castForPerson(`${employee.first_name} ${employee.last_name}`);
             return (
               <tr key={employee.id}>
-                <td className="py-3">
-                  <p>
-                    {employee.first_name} {employee.last_name}
-                  </p>
-                  <p className="text-muted">{employee.email}</p>
+                <td>
+                  <div className="flex items-center gap-2.5">
+                    <Face person={face} size="sm" />
+                    <div>
+                      <p className="font-medium">
+                        {employee.first_name} {employee.last_name}
+                      </p>
+                      <p className="text-xs text-muted">{employee.email}</p>
+                    </div>
+                  </div>
                 </td>
-                <td className="py-3">{employee.job_title}</td>
-                <td className="hidden py-3 sm:table-cell">{one(employee.departments)?.name}</td>
-                <td className="hidden py-3 text-muted md:table-cell">
+                <td>{employee.job_title}</td>
+                <td className="hidden sm:table-cell">{one(employee.departments)?.name}</td>
+                <td className="hidden text-muted md:table-cell">
                   {manager ? `${manager.first_name} ${manager.last_name}` : "—"}
                 </td>
               </tr>
@@ -119,7 +124,6 @@ export default function PeoplePage() {
           })}
         </tbody>
       </table>
-      <p className="text-sm text-muted">{filtered.length} people</p>
-    </div>
+    </PageShell>
   );
 }

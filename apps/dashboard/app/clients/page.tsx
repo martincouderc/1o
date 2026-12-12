@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PageShell } from "@/components/page-shell";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
 
 type ClientRow = {
@@ -31,28 +32,30 @@ export default function ClientsPage() {
   }, []);
 
   return (
-    <table className="w-full border-y border-line text-left text-sm">
-      <thead className="text-[11px] tracking-[0.16em] text-muted uppercase">
-        <tr>
-          <th className="py-2 font-medium">Client</th>
-          <th className="py-2 font-medium">Branch</th>
-          <th className="py-2 font-medium">Account owner</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-line">
-        {clients.map((client) => {
-          const owner = one(client.owner);
-          return (
-            <tr key={client.id}>
-              <td className="py-3">{client.name}</td>
-              <td className="py-3">{one(client.branches)?.name}</td>
-              <td className="py-3 text-muted">
-                {owner ? `${owner.first_name} ${owner.last_name}` : "—"}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <PageShell kicker="Accounts" title="Clients" count={`${clients.length}`}>
+      <table className="board-table">
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th>Branch</th>
+            <th>Account owner</th>
+          </tr>
+        </thead>
+        <tbody>
+          {clients.map((client) => {
+            const owner = one(client.owner);
+            return (
+              <tr key={client.id}>
+                <td className="font-medium">{client.name}</td>
+                <td>{one(client.branches)?.name}</td>
+                <td className="text-muted">
+                  {owner ? `${owner.first_name} ${owner.last_name}` : "—"}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </PageShell>
   );
 }

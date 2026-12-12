@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { PageShell } from "@/components/page-shell";
 import { formatDate, formatMoney, statusLabel } from "@/lib/format";
 import { ORDER_STATUSES } from "@/lib/order-status";
 import { getSupabaseBrowser } from "@/lib/supabase-browser";
@@ -33,6 +34,7 @@ export default function OrdersPage() {
         .select(
           "id, status, ordered_on, is_demo, clients(name), seller:employees!sold_by(first_name, last_name), order_items(quantity, unit_price_cents)",
         )
+        .neq("status", "cancelled")
         .order("ordered_on", { ascending: false });
       if (status) query = query.eq("status", status);
       const { data } = await query;
@@ -41,60 +43,60 @@ export default function OrdersPage() {
     void load();
   }, [status]);
 
-  const filters = useMemo(() => ["", ...ORDER_STATUSES], []);
+  const filters = useMemo(() => ["", ...ORDER_STATUSES.filter((s) => s !== "cancelled")], []);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap gap-2">
-        {filters.map((value) => {
-          const active = status === value;
-          return (
-            <button
-              key={value || "all"}
-              type="button"
-              onClick={() => setStatus(value)}
-              className={
-                active
-                  ? "bg-pine px-3 py-1.5 text-sm text-sheet"
-                  : "border border-line bg-sheet px-3 py-1.5 text-sm text-ink"
-              }
-            >
-              {value ? statusLabel(value) : "All"}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="space-y-8">
-        {orders.length === 0 ? <p className="text-muted">No orders.</p> : null}
-        {orders.map((order) => {
-          const total = (order.order_items ?? []).reduce(
-            (sum, item) => sum + item.quantity * item.unit_price_cents,
-            0,
-          );
-          const seller = one(order.seller);
-          return (
-            <article key={order.id} className="border-t border-line pt-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <div>
-                  <Link href={`/orders/${order.id}`} className="text-xl hover:text-pine">
-                    {one(order.clients)?.name ?? "Order"}
-                  </Link>
-                  <p className="text-sm text-muted">
-                    {seller ? `${seller.first_name} ${seller.last_name}` : "—"} ·{" "}
-                    {formatDate(order.ordered_on)}
-                    {order.is_demo ? " · Demo" : ""}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-pine">{statusLabel(order.status)}</p>
-                  <p className="num text-lg">{formatMoney(total)}</p>
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </div>
+    <PageShell
+      kicker="Pipeline"
+      title="Orders"
+      count={`${orders.length}`}
+      actions={
+        <div className="flex flex-wrap gap-1">
+          {filters.map((value) => {
+            const active = status === value;
+            return (
+              <button
+                key={value || "all"}
+                type="button"
+                onClick={() => setStatus(value)}
+                className={active ? "board-chip board-chip-active" : "board-chip"}
+              >
+                {value ? statusLabel(value) : "All"}
+              </button>
+            );
+          })}
+        </div>
+      }
+    >
+      {orders.length === 0 ? <p className="text-muted">No orders in this stage.</p> : null}
+      {orders.map((order) => {
+        const total = (order.order_items ?? []).reduce(
+          (sum, item) => sum + item.quantity * item.unit_price_cents,
+          0,
+        );
+        const seller = one(order.seller);
+        return (
+          <article key={order.id} className="board-row-card">
+            <div className="min-w-0">
+              <Link
+                href={`/orders/${order.id}`}
+                className="font-[family-name:var(--font-serif)] text-xl text-marker hover:underline"
+              >
+                {one(order.clients)?.name ?? "Order"}
+              </Link>
+              <p className="mt-0.5 text-sm text-muted">
+                {seller ? `${seller.first_name} ${seller.last_name}` : "Unassigned"} ·{" "}
+                {formatDate(order.ordered_on)}
+                {order.is_demo ? " · Showcase" : ""}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="board-status">{statusLabel(order.status)}</p>
+              <p className="num text-lg font-semibold">{formatMoney(total)}</p>
+            </div>
+          </article>
+        );
+      })}
+    </PageShell>
   );
 }
