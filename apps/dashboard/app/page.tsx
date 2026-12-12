@@ -1,27 +1,25 @@
-import { companySummary, listOrders } from "@1o/company";
+import { companySummary, listOrders, orderStatusLabel } from "@1o/company";
 import { formatMoney } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function LedgerPage() {
-  const [summary, openOrders] = await Promise.all([
-    companySummary(),
-    listOrders({ status: "open" }),
-  ]);
+  const [summary, orders] = await Promise.all([companySummary(), listOrders()]);
+  const inProgress = orders.filter((order) => order.status !== "paid" && order.status !== "cancelled");
 
   const figures = [
     { label: "People", value: String(summary.employees) },
     { label: "Clients", value: String(summary.clients) },
-    { label: "Open orders", value: String(summary.openOrders) },
-    { label: "Open book", value: formatMoney(summary.openOrderTotalCents) },
+    { label: "In progress", value: String(summary.inProgressOrders) },
+    { label: "Value", value: formatMoney(summary.inProgressTotalCents) },
   ];
 
   return (
     <div className="space-y-10">
       <p className="max-w-2xl text-lg leading-relaxed">
-        Scranton is carrying {summary.openOrders} open{" "}
-        {summary.openOrders === 1 ? "order" : "orders"}, worth{" "}
-        {formatMoney(summary.openOrderTotalCents)}.
+        Scranton has {summary.inProgressOrders}{" "}
+        {summary.inProgressOrders === 1 ? "order" : "orders"} in progress, worth{" "}
+        {formatMoney(summary.inProgressTotalCents)}.
       </p>
 
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-sm border border-line bg-line sm:grid-cols-4">
@@ -35,13 +33,15 @@ export default async function LedgerPage() {
 
       <section className="grid gap-10 lg:grid-cols-2">
         <div>
-          <h2 className="mb-3 text-[11px] tracking-[0.16em] text-muted uppercase">Open orders</h2>
+          <h2 className="mb-3 text-[11px] tracking-[0.16em] text-muted uppercase">In progress</h2>
           <ul className="divide-y divide-line border-y border-line">
-            {openOrders.map((order) => (
+            {inProgress.map((order) => (
               <li key={order.id} className="flex items-baseline justify-between gap-4 py-3">
                 <div>
                   <p>{order.client}</p>
-                  <p className="text-sm text-muted">{order.soldBy}</p>
+                  <p className="text-sm text-muted">
+                    {[order.soldBy || "No salesperson", orderStatusLabel(order.status)].join(" · ")}
+                  </p>
                 </div>
                 <p className="num">{formatMoney(order.totalCents)}</p>
               </li>

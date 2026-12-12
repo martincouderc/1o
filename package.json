@@ -1,11 +1,13 @@
 {
   "name": "1o",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "pnpm --filter dashboard dev",
     "mcp": "tsx apps/mcp/src/index.ts"
   },
   "devDependencies": {
+    "cf": "1.1.0",
     "tsx": "^4.21.0"
   }
 }

@@ -17,10 +17,3 @@ export function formatMoney(cents: number) {
 export function formatDate(value: string) {
   return dates.format(new Date(`${value}T00:00:00Z`));
 }
-
-export function statusLabel(status: string) {
-  if (status === "open") return "Open";
-  if (status === "fulfilled") return "Fulfilled";
-  if (status === "cancelled") return "Cancelled";
-  return status;
-}
